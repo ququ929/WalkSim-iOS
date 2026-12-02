@@ -1,0 +1,4 @@
+# Windows 批次檔必須在 Git 版本庫中直接保留 CRLF 換行符
+# 避免從 GitHub 下載 ZIP 時變成 LF，導致 cmd.exe 解析中文與 UTF-8 時發生亂碼與指令截斷
+*.bat -text
+*.cmd -text
