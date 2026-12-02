@@ -1,11 +1,18 @@
 # WalkSim-iOS
 
+[![Backend Tests](https://github.com/ququ929/WalkSim-iOS/actions/workflows/test.yml/badge.svg)](https://github.com/ququ929/WalkSim-iOS/actions/workflows/test.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
+![Platform: Windows 10/11](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?logo=windows)
+![Python: 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+
 通用型 **iOS 開發者模擬步行定位測試工具（純 USB 專精版）**，採用 Windows 本機 FastAPI 後端搭配純靜態瀏覽器操作介面（原生 HTML / CSS / JavaScript + Leaflet + OpenStreetMap）。  
 透過實體 **USB 傳輸線**建立穩定、可控的持久化定位模擬通道，並明確具備以下運作特性：
 
 - **以電腦所在位置為起點**：啟動時預設偵測並鎖定本機電腦所在位置（誤差須 `<= 200m`，亦可改用上次紀錄座標或手動輸入附近座標）作為出發點，原地展開模擬。
 - **低速連續模擬步行**：支援鍵盤方向操控、單點步行與受控多點道路路徑，全程以不超過 **`18 km/h`** 的低速平滑位移。
 - **完全無法瞬移**：鎖定起點後立即隱藏並停用座標輸入欄，後端亦不包含任何跳點覆寫 API；無論手動操控或載入路徑，一律須從目前位置連續步行前進。
+
+![WalkSim-iOS 操作介面預覽](docs/screenshot.jpg)
 
 ---
 
@@ -43,6 +50,16 @@
 ---
 
 ## 新手啟動前置指南（請依順序操作）
+
+### 取得 WalkSim-iOS（下載方式）
+
+請擇一方式將專案下載至本機電腦（建議放置於不含特殊符號的資料夾，例如 `C:\Tools\WalkSim-iOS`）：
+
+- **一般使用者（推薦）**：前往 [GitHub Releases](https://github.com/ququ929/WalkSim-iOS/releases) 下載最新版本的 **`Source code (zip)`** 並完整解壓縮。
+- **使用 Git**：
+  ```powershell
+  git clone https://github.com/ququ929/WalkSim-iOS.git
+  ```
 
 ### 步驟 1：安裝必要前置軟體（Python 與 Apple 裝置驅動，首次必裝）
 
@@ -173,6 +190,8 @@ WalkSim-iOS/
 │   ├── index.html           # 純靜態單頁介面（Leaflet + OpenStreetMap）
 │   ├── styles.css           # 響應式高對比樣式表
 │   └── app.js               # 純 USB 連線、多點路徑規劃與 localStorage 儲存邏輯
+├── docs/
+│   └── screenshot.jpg       # 操作介面預覽截圖
 ├── CHANGELOG.md             # 版本變更紀錄
 ├── LICENSE                  # GNU General Public License v3.0 全文
 └── NOTICE.md                # 上游專案 MIT 授權聲明與衍生改動摘要
