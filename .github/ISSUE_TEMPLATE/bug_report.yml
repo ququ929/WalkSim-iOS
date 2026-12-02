@@ -1,0 +1,61 @@
+name: 問題回報（Bug Report）
+description: 回報安裝、USB 連線、開發者模式喚醒或介面運作異常
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感謝協助改善 **WalkSim-iOS**！
+        ⚠️ **隱私提醒**：貼上截圖、`backend.log` 或描述問題時，**請務必遮蔽您的真實經緯度座標與 iPhone UDID**。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 問題描述
+      description: 請簡要說明您遇到的問題以及預期發生的行為。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟
+      description: 請依序條列操作步驟。
+      placeholder: |
+        1. 雙擊 start.bat 以系統管理員啟動
+        2. 透過 USB 連接 iPhone 並點擊「連線」
+        3. 發生錯誤訊息：...
+    validations:
+      required: true
+
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows 版本
+      placeholder: 例如 Windows 11 24H2 (64-bit)
+    validations:
+      required: true
+
+  - type: input
+    id: ios_version
+    attributes:
+      label: iOS 版本與機型
+      placeholder: 例如 iPhone 15 / iOS 18.2
+    validations:
+      required: true
+
+  - type: input
+    id: python_version
+    attributes:
+      label: Python 版本與 Apple 驅動來源
+      placeholder: 例如 Python 3.12.7 + Microsoft Store 版 Apple 裝置
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相關日誌（已去除真實座標與 UDID）
+      description: 可從頁面右上角「檢視日誌」或 `%USERPROFILE%\.walksim-ios\logs\backend.log` 節錄關鍵錯誤段落。
+      render: text

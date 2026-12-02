@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="WalkSim-iOS — 純 USB 專精版 iOS 開發者步行定位模擬測試工具" />
+  <title>WalkSim-iOS — iOS 步行定位測試工具（純 USB 專精版）</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='%23eaf3ff' stroke='%23005bb5' stroke-width='1.8'/%3E%3Cpath d='M12 5.5v3M12 15.5v3M5.5 12h3M15.5 12h3' stroke='%23005bb5' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23005bb5'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至主要操作區</a>
+
+  <!-- Top Application Header -->
+  <header class="app-header" role="banner">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+        <path d="M12 5.5v3M12 15.5v3M5.5 12h3M15.5 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+      </svg>
+      <div class="brand-text">
+        <h1>WalkSim-iOS</h1>
+        <span class="brand-subtitle">iOS 開發者步行定位測試工具（純 USB 專精版）</span>
+      </div>
+    </div>
+
+    <div class="header-meta" aria-label="系統執行狀態與快捷操作">
+      <span id="badge-ws" class="pill pill-neutral" role="status" aria-live="polite">WS 連線中…</span>
+      <span id="badge-session" class="pill pill-neutral" role="status" aria-live="polite">未鎖定</span>
+      <span id="badge-privilege" class="pill pill-neutral" title="Windows 系統管理員權限狀態">權限檢查中…</span>
+      <button
+        type="button"
+        id="btn-restore"
+        class="btn btn-danger btn-compact header-restore-btn"
+        title="清除模擬定位並還原裝置真實 GPS（建議先回到真實定位附近再點擊）"
+        disabled
+      >
+        還原真實定位（Clear）
+      </button>
+      <button
+        type="button"
+        id="btn-open-log"
+        class="btn btn-ghost btn-compact"
+        title="以系統預設編輯器開啟後端日誌檔"
+      >
+        <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M5 3.5h7.5L16 7v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          <path d="M12 3.5V7h3.5M7 10.5h6M7 13.5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span>檢視日誌</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Two-Column Workspace -->
+  <main id="main-content" class="workspace">
+    <!-- Left Control Panel -->
+    <aside class="sidebar" aria-label="USB 裝置與步行控制面板">
+      <!-- Step 1: Pure USB Connection -->
+      <section class="card" aria-labelledby="heading-connection">
+        <div class="card-header">
+          <h2 id="heading-connection">步驟 1：USB 裝置連線</h2>
+          <span id="badge-device-conn" class="pill pill-neutral">未連線</span>
+        </div>
+
+        <!-- Windows Non-Admin Mandatory Blocker -->
+        <div id="admin-warning-banner" class="alert alert-danger hidden" role="alert">
+          <strong>權限不足：請以系統管理員身分啟動</strong>
+          <p>
+            iOS 17 以上純 USB 連線需要系統管理員權限建立底層裝置通道。請關閉本視窗，重新雙擊
+            <code>start.bat</code> 並在 UAC 視窗點選「是」（或按右鍵選擇「以系統管理員身分執行」）。
+          </p>
+        </div>
+
+        <!-- Active Connected Device Banner -->
+        <div id="connected-device-box" class="connected-box hidden" aria-live="polite">
+          <div class="connected-info">
+            <div class="connected-title-row">
+              <strong id="connected-device-name">iPhone</strong>
+              <span id="connected-device-type" class="tag">USB</span>
+            </div>
+            <div id="connected-device-udid" class="mono-sub">—</div>
+          </div>
+          <div class="connected-actions">
+            <button type="button" id="btn-disconnect-active" class="btn btn-danger-outline btn-compact">
+              中斷連線
+            </button>
+          </div>
+        </div>
+
+        <!-- DDI Status Banner -->
+        <div id="ddi-banner" class="alert hidden" role="status" aria-live="polite"></div>
+
+        <!-- Disconnection Warning Banner -->
+        <div id="disconnect-banner" class="alert alert-danger hidden" role="alert"></div>
+
+        <!-- Pure USB Device List (Hidden automatically once connected) -->
+        <div id="device-discovery-panel" class="device-discovery-panel">
+          <div class="row-between">
+            <p class="helper-text">請使用 USB 傳輸線連接已解鎖且信任此電腦的 iPhone。</p>
+            <button type="button" id="btn-refresh-devices" class="btn btn-secondary btn-compact">
+              刷新清單
+            </button>
+          </div>
+          <ul id="device-list" class="device-list" aria-label="已偵測之 USB iOS 裝置清單">
+            <li class="empty-state">點擊「刷新清單」掃描已連接的 USB 裝置。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Step 2: Origin Setup (Unlocked) / Locked Origin Summary -->
+      <section class="card" aria-labelledby="heading-origin">
+        <div class="card-header">
+          <h2 id="heading-origin">步驟 2：鎖定起點並開始</h2>
+          <span id="badge-lock-state" class="pill pill-neutral">未鎖定</span>
+        </div>
+
+        <!-- Unlocked Setup View -->
+        <div id="origin-unlocked-view">
+          <p class="helper-text">
+            每次連線僅能鎖定一次起點；鎖定後禁止直接變更座標，僅可透過步行操控或路徑平滑移動。
+          </p>
+
+          <div class="action-row">
+            <button type="button" id="btn-detect-geo" class="btn btn-secondary">
+              偵測電腦位置
+            </button>
+            <button type="button" id="btn-load-saved" class="btn btn-ghost">
+              帶入上次紀錄座標
+            </button>
+          </div>
+
+          <!-- Geolocation Accuracy Result Box -->
+          <div id="geo-status-box" class="alert hidden" role="status" aria-live="polite"></div>
+
+          <div id="saved-state-hint" class="helper-text hidden"></div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="input-start-lat">起點緯度（Lat）</label>
+              <input
+                id="input-start-lat"
+                type="text"
+                inputmode="decimal"
+                placeholder="例如 25.033964"
+                autocomplete="off"
+              />
+            </div>
+            <div class="field">
+              <label for="input-start-lng">起點經度（Lng）</label>
+              <input
+                id="input-start-lng"
+                type="text"
+                inputmode="decimal"
+                placeholder="例如 121.564468"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <button type="button" id="btn-lock-start" class="btn btn-primary btn-block">
+            鎖定起點並開始
+          </button>
+          <p id="lock-prereq-hint" class="helper-text">
+            支援貼上「緯度, 經度」格式自動拆分；已偵測單一 USB 裝置時將自動先建立連線再鎖定。
+          </p>
+        </div>
+
+        <!-- Locked Read-Only View -->
+        <div id="origin-locked-view" class="hidden" aria-live="polite">
+          <div class="locked-summary">
+            <div class="locked-badge-row">
+              <svg class="lock-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="4" y="9" width="12" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6" />
+                <path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <strong>起點已鎖定（座標輸入已停用）</strong>
+            </div>
+            <dl class="kv-grid">
+              <div>
+                <dt>鎖定起點</dt>
+                <dd id="locked-start-coords" class="mono">—</dd>
+              </div>
+              <div>
+                <dt>距起點距離</dt>
+                <dd id="locked-dist-start" class="mono">0 m</dd>
+              </div>
+            </dl>
+            <p class="helper-text">
+              如需更換起點，請先點擊右上方「還原真實定位（Clear）」。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Speed & Walk Control -->
+      <section class="card" aria-labelledby="heading-control">
+        <div class="card-header">
+          <h2 id="heading-control">3. 步行速度與控制</h2>
+          <span id="badge-speed-cap" class="pill pill-info">上限 18.0 km/h</span>
+        </div>
+
+        <div class="speed-control">
+          <div class="row-between">
+            <label for="slider-speed" class="speed-label">目標步行速度</label>
+            <div class="speed-readout">
+              <strong id="speed-value-kmh" class="mono">18.0</strong>
+              <span>km/h</span>
+              <span id="speed-value-mps" class="muted-inline mono">(5.00 m/s)</span>
+            </div>
+          </div>
+          <input
+            id="slider-speed"
+            type="range"
+            min="1.0"
+            max="18.0"
+            step="0.5"
+            value="18.0"
+            aria-describedby="speed-hint"
+          />
+          <div id="speed-hint" class="slider-ticks" aria-hidden="true">
+            <span>1.0 km/h</span>
+            <span>9.5 km/h</span>
+            <span>18.0 km/h</span>
+          </div>
+        </div>
+
+        <!-- Keyboard 8-Way Visual Status Indicator -->
+        <div class="keyboard-guide" aria-label="鍵盤操控說明與即時按鍵狀態">
+          <div class="keycap-cluster" aria-hidden="true">
+            <span class="keycap keycap-empty"></span>
+            <kbd id="key-n" class="keycap">W</kbd>
+            <span class="keycap keycap-empty"></span>
+            <kbd id="key-w" class="keycap">A</kbd>
+            <kbd id="key-s" class="keycap">S</kbd>
+            <kbd id="key-e" class="keycap">D</kbd>
+          </div>
+          <div class="keyboard-guide-text">
+            <p><strong>鍵盤 8 方向</strong>：按住 <code>W/A/S/D</code> 或方向鍵步行，放開或切頁即自動減速停止。</p>
+            <p><strong>路徑接管</strong>：執行單點或多點路徑期間按下 <code>W/A/S/D</code> 或 <code>Space</code>，立即中止並交還手動控制。</p>
+          </div>
+        </div>
+
+        <!-- Pause Control (Restore button is pinned in top-right header) -->
+        <div class="control-actions control-actions-single">
+          <button type="button" id="btn-pause" class="btn btn-secondary btn-block" disabled>
+            暫停
+          </button>
+        </div>
+      </section>
+
+      <!-- Section 4: Saved Waypoint Routes (Browser localStorage Only) -->
+      <section class="card" aria-labelledby="heading-saved-routes">
+        <div class="card-header">
+          <h2 id="heading-saved-routes">4. 常用測試路線</h2>
+          <span id="badge-saved-count" class="pill pill-neutral">0 條</span>
+        </div>
+
+        <p class="helper-text">
+          僅儲存在本機瀏覽器 <code>localStorage</code>，絕不在專案目錄產生含座標的檔案。
+        </p>
+
+        <div class="route-save-row">
+          <label for="input-route-name" class="sr-only">常用測試路線名稱</label>
+          <input
+            id="input-route-name"
+            type="text"
+            maxlength="60"
+            placeholder="輸入路線名稱（例如：市區街道測試）"
+            autocomplete="off"
+          />
+          <button type="button" id="btn-save-route" class="btn btn-secondary btn-compact" disabled>
+            儲存目前路徑
+          </button>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="btn-export-routes" class="btn btn-ghost btn-compact">
+            匯出 JSON 備份
+          </button>
+          <button type="button" id="btn-import-routes" class="btn btn-ghost btn-compact">
+            匯入 JSON 備份
+          </button>
+          <input
+            id="file-import-routes"
+            type="file"
+            accept=".json,application/json"
+            class="hidden"
+            aria-label="選擇常用測試路線 JSON 備份檔"
+          />
+        </div>
+
+        <ul id="saved-route-list" class="saved-route-list" aria-label="已儲存的常用測試路線清單">
+          <li class="empty-state">尚未儲存任何測試路線。切換至右側「多點路徑」並點擊地圖即可規劃。</li>
+        </ul>
+      </section>
+
+      <!-- Section 5: Event Log -->
+      <section class="card card-log" aria-labelledby="heading-events">
+        <div class="card-header">
+          <h2 id="heading-events">5. 事件與守衛紀錄</h2>
+          <button type="button" id="btn-clear-events" class="btn btn-ghost btn-compact">
+            清除顯示
+          </button>
+        </div>
+        <ul id="event-log-list" class="event-log" aria-live="polite" aria-label="系統事件日誌">
+          <li class="event-item event-info">
+            <span class="event-time">--:--:--</span>
+            <span class="event-msg">正在初始化系統資訊…</span>
+          </li>
+        </ul>
+      </section>
+    </aside>
+
+    <!-- Right Map & Live Telemetry Workspace -->
+    <section class="map-section" aria-label="互動地圖與即時遙測">
+      <!-- Live Telemetry Strip -->
+      <div class="telemetry-bar" aria-label="即時定位遙測數據">
+        <div class="metric">
+          <span class="metric-label">目前座標</span>
+          <span id="telemetry-pos" class="metric-value mono">尚未鎖定</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">即時速度</span>
+          <span id="telemetry-speed" class="metric-value mono">0.0 km/h</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">移動朝向</span>
+          <span id="telemetry-bearing" class="metric-value mono">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">距起點直線</span>
+          <span id="telemetry-dist-start" class="metric-value mono">0 m</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">目標／路徑進度</span>
+          <span id="telemetry-dist-target" class="metric-value mono">—</span>
+        </div>
+      </div>
+
+      <!-- Map Control Bar (Single-Point vs Multi-Point Waypoint Route) -->
+      <div class="map-toolbar" role="region" aria-label="地圖步行模式與路徑規劃控制列">
+        <div class="mode-switch" role="radiogroup" aria-label="地圖點擊模式">
+          <button
+            type="button"
+            id="btn-mode-single"
+            class="mode-btn mode-btn-single active"
+            role="radio"
+            aria-checked="true"
+          >
+            <svg class="mode-icon" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="8.5" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path d="M10 17.5s5.5-4.7 5.5-9a5.5 5.5 0 1 0-11 0c0 4.3 5.5 9 5.5 9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            <span>單點步行</span>
+          </button>
+          <button
+            type="button"
+            id="btn-mode-waypoints"
+            class="mode-btn mode-btn-waypoints"
+            role="radio"
+            aria-checked="false"
+          >
+            <svg class="mode-icon" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="4.5" cy="14.5" r="2.2" fill="currentColor" />
+              <circle cx="10" cy="6" r="2.2" fill="currentColor" />
+              <circle cx="15.5" cy="13.5" r="2.2" fill="currentColor" />
+              <path d="M5.7 12.6 8.8 7.9M11.3 7.8 14.3 11.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span>多點路徑</span>
+          </button>
+        </div>
+
+        <div id="waypoint-toolbar-controls" class="waypoint-controls hidden">
+          <div class="waypoint-stats mono" aria-live="polite">
+            <span id="wp-stat-count">0 點</span>
+            <span aria-hidden="true">·</span>
+            <span id="wp-stat-distance">0 m</span>
+            <span aria-hidden="true">·</span>
+            <span id="wp-stat-eta">預估 0 秒</span>
+          </div>
+
+          <div class="waypoint-actions">
+            <label class="checkbox-pill" title="走完所有節點後倒序返回第 1 點即停（不支援無限循環）">
+              <input id="chk-wp-roundtrip" type="checkbox" />
+              <span>原路折返</span>
+            </label>
+            <button type="button" id="btn-wp-undo" class="btn btn-secondary btn-compact" disabled>
+              撤銷上一點
+            </button>
+            <button type="button" id="btn-wp-clear" class="btn btn-ghost btn-compact" disabled>
+              清除路徑
+            </button>
+            <button type="button" id="btn-wp-start" class="btn btn-primary btn-compact" disabled>
+              開始執行路徑
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map Container -->
+      <div class="map-wrapper">
+        <div id="map" class="map-canvas" role="application" aria-label="OpenStreetMap 步行模擬地圖"></div>
+
+        <!-- Map Overlay Controls (Mode Hint & Auto-Follow Toggle) -->
+        <div class="map-overlay-top" aria-live="polite">
+          <span id="map-mode-hint" class="map-hint-pill">
+            請先連接 USB 裝置並鎖定起點
+          </span>
+        </div>
+
+        <div class="map-overlay-bottom">
+          <button
+            type="button"
+            id="btn-follow-pos"
+            class="btn btn-map-control active"
+            aria-pressed="true"
+            title="自動將地圖中心跟隨目前定位"
+          >
+            跟隨位置：開
+          </button>
+          <button
+            type="button"
+            id="btn-center-pos"
+            class="btn btn-map-control"
+            title="將地圖移至目前定位或預覽起點"
+          >
+            置中定位
+          </button>
+        </div>
+
+        <!-- Map Legend -->
+        <div class="map-legend" aria-label="地圖圖例">
+          <span class="legend-item"><i class="dot dot-origin" aria-hidden="true"></i>起點</span>
+          <span class="legend-item"><i class="dot dot-current" aria-hidden="true"></i>目前位置</span>
+          <span class="legend-item"><i class="dot dot-target" aria-hidden="true"></i>目標點</span>
+          <span class="legend-item"><i class="dot dot-waypoint" aria-hidden="true"></i>路徑節點</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Restore Confirmation Modal (> 150m Guard) -->
+  <div
+    id="restore-modal-backdrop"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="restore-modal-title"
+    aria-describedby="restore-modal-message"
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <svg class="modal-warn-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3.5 21 19.5H3L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M12 9.5v4.5M12 16.8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <h2 id="restore-modal-title">還原真實定位安全確認</h2>
+      </div>
+      <div class="modal-body">
+        <div id="restore-modal-distance" class="modal-distance-pill mono">距離初始起點：—</div>
+        <p id="restore-modal-message" class="modal-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-restore-cancel" class="btn btn-secondary">
+          取消
+        </button>
+        <button type="button" id="btn-restore-confirm" class="btn btn-danger">
+          確定立即還原
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Waypoint Far-Start Confirmation Modal (> 500m Approach Guard) -->
+  <div
+    id="waypoint-modal-backdrop"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="waypoint-modal-title"
+    aria-describedby="waypoint-modal-message"
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <svg class="modal-warn-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3.5 21 19.5H3L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M12 9.5v4.5M12 16.8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <h2 id="waypoint-modal-title">路徑第 1 點距離過遠確認</h2>
+      </div>
+      <div class="modal-body">
+        <div id="waypoint-modal-distance" class="modal-distance-pill mono">距離路徑第 1 點：—</div>
+        <p id="waypoint-modal-message" class="modal-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-waypoint-cancel" class="btn btn-secondary">
+          取消
+        </button>
+        <button type="button" id="btn-waypoint-confirm" class="btn btn-primary">
+          確定平滑步行銜接
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Disconnect / Unplug Safety Reminder Modal -->
+  <div
+    id="disconnect-safety-modal-backdrop"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="disconnect-safety-modal-title"
+    aria-describedby="disconnect-safety-modal-message"
+  >
+    <div class="modal-card">
+      <div class="modal-header modal-header-danger">
+        <svg class="modal-warn-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3.5 21 19.5H3L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M12 9.5v4.5M12 16.8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <h2 id="disconnect-safety-modal-title">還原真實定位安全提醒</h2>
+      </div>
+      <div class="modal-body">
+        <div id="disconnect-safety-modal-distance" class="modal-distance-pill mono hidden"></div>
+        <p id="disconnect-safety-modal-message" class="modal-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-disconnect-safety-cancel" class="btn btn-primary">
+          返回操作
+        </button>
+        <button type="button" id="btn-disconnect-safety-confirm" class="btn btn-danger-outline hidden">
+          仍要中斷連線
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+name: 功能建議（Feature Request）
+description: 提出符合低速、克制、禁瞬移定位理念的改進建議
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        歡迎提出使用體驗改善建議！
+        提醒：為維持本工具的設計初衷，**不接受**任何「瞬移」、「解除 18 km/h 速限」、「無限循環掛機」或「背景自動重連」相關功能提案。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解決的使用情境或問題
+      description: 請說明目前操作流程中遇到什麼不便之處。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建議方案
+      description: 請描述您期望的介面或行為改善方式。
+    validations:
+      required: true
